@@ -300,10 +300,18 @@
       font-size: 0.8rem;
     }
 
-    .day-btn .prev-week-tag {
-      font-size: 0.68rem;
+    .day-btn .day-delta {
+      font-size: 0.7rem;
       color: var(--text-muted);
-      font-weight: 500;
+      font-weight: 600;
+    }
+
+    .day-btn .day-delta.minus {
+      color: var(--success);
+    }
+
+    .day-btn .day-delta.plus {
+      color: var(--danger);
     }
 
     .day-btn.active {
@@ -317,10 +325,6 @@
       border-color: var(--success);
       color: var(--success);
       font-weight: bold;
-    }
-
-    .day-btn.has-data .prev-week-tag {
-      color: var(--text-muted);
     }
 
     .inputs-container {
@@ -995,6 +999,18 @@
     updateUI();
   }
 
+  function formatWeightDelta(diffKg) {
+    const rounded = Math.round(diffKg * 1000) / 1000;
+    if (Math.abs(rounded) < 0.0005) return '0g';
+    const sign = rounded > 0 ? '+' : '-';
+    const absKg = Math.abs(rounded);
+    if (absKg < 1) {
+      const grams = Math.round(absKg * 1000);
+      return `${sign}${grams}g`;
+    }
+    return `${sign}${absKg.toFixed(2)}kg`;
+  }
+
   function renderDaysGrid() {
     const grid = document.getElementById('daysGrid');
     grid.innerHTML = '';
@@ -1009,13 +1025,22 @@
       cDate.setDate(mDate.getDate() + idx);
       const dNum = cDate.getDate();
       const btn = document.createElement('div');
-      const hasW = wData.weights && wData.weights[idx] !== undefined;
-      const hasPrevW = pData.weights && pData.weights[idx] !== undefined;
+      const curW = wData.weights ? wData.weights[idx] : undefined;
+      const prevW = pData.weights ? pData.weights[idx] : undefined;
+      const hasW = curW !== undefined;
+
+      let deltaHtml = '<span class="day-delta">-</span>';
+      if (hasW && prevW !== undefined) {
+        const diff = curW - prevW;
+        const deltaClass = diff < 0 ? 'minus' : (diff > 0 ? 'plus' : '');
+        deltaHtml = `<span class="day-delta ${deltaClass}">${formatWeightDelta(diff)}</span>`;
+      }
+
       btn.className = `day-btn ${idx === selectedDayIndex ? 'active' : ''} ${hasW ? 'has-data' : ''}`;
       btn.innerHTML = `
         <span>${name.substring(0, 3)} ${dNum}</span>
-        <strong>${hasW ? wData.weights[idx] + 'kg' : '-'}</strong>
-        <span class="prev-week-tag">${hasPrevW ? 'Prec: ' + pData.weights[idx] + 'kg' : 'Prec: -'}</span>
+        <strong>${hasW ? curW + 'kg' : '-'}</strong>
+        ${deltaHtml}
       `;
       btn.onclick = () => { selectedDayIndex = idx; updateUI(); };
       grid.appendChild(btn);
